@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BookMaker Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <header class="topbar">
+    <div class="topbar-title">📖 BookMaker Pro</div>
+    <div class="topbar-actions">
+      <button class="btn btn-dark btn-sm" onclick="startNewBookWizard()">+ Create Book</button>
+      <button class="btn btn-success btn-sm" onclick="exportFinalPdf()">PDF</button>
+      <button class="btn btn-primary btn-sm" onclick="exportFinalDocx()">DOCX</button>
+    </div>
+  </header>
+
+  <main class="views">
+
+    <!-- TAB 1: BOOK CREATION WIZARD -->
+    <section class="view active" id="view-wizard">
+
+      <!-- Step 0: Home / Start -->
+      <div id="step-home">
+        <div class="card" style="text-align:center; padding:24px 16px;">
+          <h2 style="margin:0 0 8px 0;">Welcome to BookMaker Pro</h2>
+          <p class="hint" style="margin-bottom:18px;">
+            Create professionally formatted A4 books with Title Page, Clickable Table of Content, Parts, Chapters, Subtitles, AI Symbol Cleaning, Word Editor, PDF &amp; DOCX export.
+          </p>
+          <button class="btn btn-primary btn-block" style="padding:12px; font-size:0.95rem; margin-bottom:10px;" onclick="beginFreshBook()">
+            ✨ Create New Book
+          </button>
+          <div class="row-2">
+            <button class="btn btn-light" onclick="resumeExistingBook()">📂 Resume Draft</button>
+            <button class="btn btn-dark" onclick="loadSampleBook()">📘 Load Sample</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1: Cover Page Inputs (Title, Subtitle, Author) -->
+      <div id="step-title" style="display:none;">
+        <div class="wizard-progress">
+          <span>Step 1 of 3: Cover Page (Page 1)</span>
+          <button class="btn btn-light btn-sm" onclick="goToStep('step-home')">Home</button>
+        </div>
+
+        <div class="card">
+          <p class="card-head">First Page Details</p>
+
+          <div class="field">
+            <label for="inpTitle">1. Book Title (Impact, 24pt, Centered on Page):</label>
+            <input type="text" id="inpTitle" placeholder="Enter your book title..." />
+          </div>
+
+          <div class="field">
+            <label for="inpSubtitle">2. Subtitle (Oswald Bold, 18pt, Below Title, Centered):</label>
+            <input type="text" id="inpSubtitle" placeholder="Enter subtitle..." />
+          </div>
+
+          <div class="field">
+            <label for="inpAuthor">3. Author Name (Arial Italic, 11pt):</label>
+            <input type="text" id="inpAuthor" placeholder="Enter author name..." />
+          </div>
+
+          <button class="btn btn-primary btn-block" onclick="saveTitleStep()">Next: Table of Content →</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Table of Content Builder -->
+      <div id="step-toc" style="display:none;">
+        <div class="wizard-progress">
+          <span>Step 2 of 3: Table of Content (Page 2)</span>
+          <button class="btn btn-light btn-sm" onclick="goToStep('step-title')">← Back</button>
+        </div>
+
+        <div class="card">
+          <p class="card-head">Add Sections, Parts &amp; Chapters in Exact Sequence</p>
+          <div class="field">
+            <label for="tocSingleInput">Add Single Entry (e.g., Preface, Introduction, Part 1: Foundations, Chapter 1: Basics):</label>
+            <input type="text" id="tocSingleInput" placeholder="Type section, chapter, or part name..." />
+          </div>
+          <div class="row-2" style="margin-bottom:10px;">
+            <button class="btn btn-primary" onclick="addTocEntry('normal')">+ Add Chapter / Section</button>
+            <button class="btn btn-dark" onclick="addTocEntry('part')">+ Add Part</button>
+          </div>
+
+          <div class="field">
+            <label for="tocBulkInput">Or Paste Full Table of Content (one per line):</label>
+            <textarea id="tocBulkInput" rows="4" placeholder="Preface&#10;Introduction&#10;Part 1: Foundations&#10;Chapter 1: Getting Started&#10;Conclusion"></textarea>
+          </div>
+          <button class="btn btn-light btn-block btn-sm" onclick="importTocLines()">⬇️ Add Lines to Table of Content</button>
+          <p class="hint">Lines starting with "Part" are formatted as Parts (Arial Bold 12pt with 1-line gap above/below). All other lines are normal items (Arial 11pt, zero gap).</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>Table of Content Sequence (<span id="tocCount">0</span>)</span>
+            <button class="btn btn-danger btn-sm" onclick="clearToc()">Clear All</button>
+          </div>
+          <div id="tocEntriesList"></div>
+          <button class="btn btn-success btn-block" style="margin-top:10px;" onclick="startSequentialEntry()">
+            Next: Enter Chapters &amp; Parts →
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Sequential Entry for Every TOC Item -->
+      <div id="step-entry" style="display:none;">
+        <div class="wizard-progress">
+          <span id="entryProgressText">Item 1 of 1</span>
+          <button class="btn btn-light btn-sm" onclick="goToStep('step-toc')">Edit TOC</button>
+        </div>
+
+        <!-- Part Input Card -->
+        <div class="card" id="partInputCard" style="display:none;">
+          <p class="card-head">Part Page Input (New Page — Only Part No &amp; Name)</p>
+          <div class="field">
+            <label for="inpPartNo">Part Number (Merriweather, 26pt, ALL CAPS, Bold, V/H Centered):</label>
+            <input type="text" id="inpPartNo" placeholder="e.g. PART 1" />
+          </div>
+          <div class="field">
+            <label for="inpPartName">Part Name (Arial, 24pt, Bold, Underlined):</label>
+            <input type="text" id="inpPartName" placeholder="e.g. Foundations" />
+          </div>
+          <div class="row-2" style="margin-top:12px;">
+            <button class="btn btn-light" onclick="goPrevEntry()">← Previous</button>
+            <button class="btn btn-success" onclick="saveCurrentEntryAndNext()">Save Part &amp; Next →</button>
+          </div>
+        </div>
+
+        <!-- Chapter / Section Input Card -->
+        <div class="card" id="chapterInputCard" style="display:none;">
+          <p class="card-head" id="chapCardHeader">Chapter Content</p>
+          <div class="field">
+            <label for="inpChapterHeading">Chapter / Section Title (Arial 20pt Bold, Top Center):</label>
+            <input type="text" id="inpChapterHeading" />
+          </div>
+          <div class="field">
+            <label for="inpChapterBody">Main Content (Arial 11pt, First Letter 18pt Bold; # &amp; * AI symbols auto-converted):</label>
+            <textarea id="inpChapterBody" rows="9" placeholder="Paste or type chapter content here... AI markdown like # Heading, **bold**, *italic* will be converted cleanly."></textarea>
+          </div>
+
+          <div id="subtitlesSummaryBox" style="margin-bottom:10px;"></div>
+
+          <!-- Two Options after Chapter Content: Add Subtitle OR Next Chapter -->
+          <div class="row-2" style="margin-bottom:10px;">
+            <button class="btn btn-dark" onclick="openSubtitleBox()">+ Add Subtitle (New Page)</button>
+            <button class="btn btn-success" id="btnNextChapter" onclick="saveCurrentEntryAndNext()">Next Chapter →</button>
+          </div>
+          <button class="btn btn-light btn-block btn-sm" onclick="goPrevEntry()">← Back to Previous Item</button>
+        </div>
+
+        <!-- Subtitle Input Sub-Card -->
+        <div class="card" id="subtitleInputCard" style="display:none; border:2px solid #1d4ed8;">
+          <p class="card-head">Add Subtitle Inside Chapter (Starts on New Page)</p>
+          <div class="field">
+            <label for="inpSubTitleHeading">Subtitle Heading (Arial 14pt Bold, Left Aligned):</label>
+            <input type="text" id="inpSubTitleHeading" placeholder="Enter subtitle heading..." />
+          </div>
+          <div class="field">
+            <label for="inpSubTitleBody">Subtitle Content (Arial 11pt, Normal First Letter; # &amp; * auto-converted):</label>
+            <textarea id="inpSubTitleBody" rows="6" placeholder="Paste subtitle content here..."></textarea>
+          </div>
+          <div class="row-2">
+            <button class="btn btn-light" onclick="closeSubtitleBox()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveSubtitleToCurrentChapter()">Save Subtitle</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Book Finished -->
+      <div id="step-done" style="display:none;">
+        <div class="card" style="text-align:center; padding:22px 14px;">
+          <h2 style="margin:0 0 8px 0; color:#059669;">✅ Your Book is Ready!</h2>
+          <p class="hint" style="margin-bottom:16px;">
+            All chapters, parts, subtitles, horizontal end lines, A4 top-right page numbers (from Page 2), and clickable dark bluish-purple TOC links are formatted.
+          </p>
+          <div class="row-2" style="margin-bottom:10px;">
+            <button class="btn btn-success" onclick="exportFinalPdf()">📄 Download PDF</button>
+            <button class="btn btn-primary" onclick="exportFinalDocx()">📘 Download DOCX</button>
+          </div>
+          <div class="row-2">
+            <button class="btn btn-dark" onclick="switchNav('view-preview')">👁️ Live Preview</button>
+            <button class="btn btn-light" onclick="openBookInWordEditor()">✍️ Word Editor</button>
+          </div>
+          <button class="btn btn-light btn-block btn-sm" style="margin-top:12px;" onclick="goToStep('step-entry')">← Back to Edit Chapters</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 2: CUSTOMIZE FORMATTING SETTINGS -->
+    <section class="view" id="view-customize">
+      <div class="card">
+        <div class="card-head">
+          <span>Customize Book Formatting</span>
+          <button class="btn btn-danger btn-sm" onclick="resetCustomSettings()">Reset Defaults</button>
+        </div>
+
+        <p class="hint" style="margin-bottom:10px;">Default settings match your exact specification. Change any setting below if needed.</p>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Title Font:</label>
+            <select id="custTitleFont">
+              <option value='Impact, "Arial Black", sans-serif-condensed, sans-serif'>Impact (Default)</option>
+              <option value="Oswald, sans-serif-condensed, sans-serif">Oswald</option>
+              <option value="Merriweather, Georgia, serif">Merriweather</option>
+              <option value="Arial, sans-serif">Arial</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Title Size (pt):</label>
+            <input type="number" id="custTitleSize" value="24" min="12" max="48" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Subtitle Font:</label>
+            <select id="custSubFont">
+              <option value='Oswald, "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif'>Oswald (Default)</option>
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="Merriweather, Georgia, serif">Merriweather</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Subtitle Size (pt):</label>
+            <input type="number" id="custSubSize" value="18" min="10" max="36" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Author Size (pt):</label>
+            <input type="number" id="custAuthorSize" value="11" min="8" max="24" />
+          </div>
+          <div class="field">
+            <label>TOC Link Color:</label>
+            <input type="color" id="custTocLinkColor" value="#2b1b7f" />
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div class="field"><label>TOC Head (pt):</label><input type="number" id="custTocHeadSize" value="20" /></div>
+          <div class="field"><label>TOC Normal (pt):</label><input type="number" id="custTocNormalSize" value="11" /></div>
+          <div class="field"><label>TOC Part (pt):</label><input type="number" id="custTocPartSize" value="12" /></div>
+        </div>
+
+        <div class="row-3">
+          <div class="field"><label>Part No (pt):</label><input type="number" id="custPartNoSize" value="26" /></div>
+          <div class="field"><label>Part Name (pt):</label><input type="number" id="custPartNameSize" value="24" /></div>
+          <div class="field"><label>Chapter Title (pt):</label><input type="number" id="custChapTitleSize" value="20" /></div>
+        </div>
+
+        <div class="row-3">
+          <div class="field"><label>Body Font Size (pt):</label><input type="number" id="custBodySize" value="11" /></div>
+          <div class="field"><label>1st Letter (pt):</label><input type="number" id="custFirstLetterSize" value="18" /></div>
+          <div class="field"><label>Subtitle Head (pt):</label><input type="number" id="custSubChapSize" value="14" /></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Body Font Family:</label>
+            <select id="custBodyFont">
+              <option value="Arial, sans-serif">Arial (Default)</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="Merriweather, Georgia, serif">Merriweather</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Page Margin (mm):</label>
+            <input type="number" id="custPageMargin" value="20" min="10" max="35" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WORD-LIKE EDITOR -->
+    <section class="view" id="view-editor">
+      <div class="card" style="padding:8px 10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn btn-primary btn-sm" onclick="loadFormattedBookIntoEditor()">⬇️ Load Formatted Book</button>
+        <button class="btn btn-success btn-sm" onclick="exportFromEditor('pdf')">📄 Print Editor PDF</button>
+      </div>
+
+      <div class="editor-shell">
+        <div class="editor-toolbar">
+          <button class="ed-btn" onclick="edCmd('undo')">Undo</button>
+          <button class="ed-btn" onclick="edCmd('redo')">Redo</button>
+          <select class="ed-select" onchange="edFont(this.value); this.value='';">
+            <option value="">Font...</option>
+            <option value="Arial">Arial</option>
+            <option value="Impact">Impact</option>
+            <option value="Oswald">Oswald</option>
+            <option value="Merriweather">Merriweather</option>
+          </select>
+          <select class="ed-select" onchange="edSize(this.value); this.value='';">
+            <option value="">Size...</option>
+            <option value="3">11pt</option>
+            <option value="4">14pt</option>
+            <option value="5">18pt</option>
+            <option value="6">24pt</option>
+          </select>
+          <button class="ed-btn" onclick="edCmd('bold')"><b>B</b></button>
+          <button class="ed-btn" onclick="edCmd('italic')"><i>I</i></button>
+          <button class="ed-btn" onclick="edCmd('underline')"><u>U</u></button>
+          <button class="ed-btn" onclick="edCmd('strikeThrough')"><s>S</s></button>
+          <input type="color" style="width:30px;height:30px;flex-shrink:0;" onchange="edCmd('foreColor', this.value)" />
+          <button class="ed-btn" onclick="edCmd('justifyLeft')">Left</button>
+          <button class="ed-btn" onclick="edCmd('justifyCenter')">Center</button>
+          <button class="ed-btn" onclick="edCmd('justifyRight')">Right</button>
+          <button class="ed-btn" onclick="edCmd('justifyFull')">Justify</button>
+          <button class="ed-btn" onclick="edCmd('insertUnorderedList')">• List</button>
+          <button class="ed-btn" onclick="edCmd('insertOrderedList')">1. List</button>
+          <button class="ed-btn" onclick="edInsertHR()">― Line</button>
+          <button class="ed-btn" onclick="edInsertPageBreak()">PageBreak</button>
+          <button class="ed-btn" onclick="edCmd('removeFormat')">Clear</button>
+        </div>
+
+        <div id="wordEditor" contenteditable="true">
+          <p>Tap <strong>"Load Formatted Book"</strong> above to edit your book directly like a Word editor.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PREVIEW & EXPORT -->
+    <section class="view" id="view-preview">
+      <div class="card">
+        <p class="card-head">Print &amp; Export (A4 Size • Page Numbers Top-Right from Page 2)</p>
+        <div class="row-2" style="margin-bottom:8px;">
+          <button class="btn btn-success" style="padding:11px;" onclick="exportFinalPdf()">📄 Print / Save PDF</button>
+          <button class="btn btn-primary" style="padding:11px;" onclick="exportFinalDocx()">📘 Download DOCX</button>
+        </div>
+        <div class="row-2">
+          <button class="btn btn-light btn-sm" id="srcAutoBtn" onclick="setExportSource('auto')">Using: Auto Book ✓</button>
+          <button class="btn btn-light btn-sm" id="srcEditorBtn" onclick="setExportSource('editor')">Use Word Editor</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Interactive Book Preview (Tap TOC Links to Jump)</span>
+          <button class="btn btn-light btn-sm" onclick="renderBookPreview()">Refresh</button>
+        </div>
+        <div class="preview-outer">
+          <div class="book-preview-sheet" id="bookPreviewSheet"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="view-wizard" onclick="switchNav('view-wizard')"><span class="ico">🪄</span>Create</button>
+    <button class="nav-btn" data-tab="view-customize" onclick="switchNav('view-customize')"><span class="ico">🎛️</span>Customize</button>
+    <button class="nav-btn" data-tab="view-editor" onclick="switchNav('view-editor')"><span class="ico">✍️</span>Editor</button>
+    <button class="nav-btn" data-tab="view-preview" onclick="switchNav('view-preview')"><span class="ico">📄</span>Export</button>
+  </nav>
+
+  <script src="docx.js"></script>
+  <script src="app.js"></script>
+  <script src="editor_export.js"></script>
+</body>
+</html>
